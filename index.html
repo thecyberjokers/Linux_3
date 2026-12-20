@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hack Arena</title>
+<style>
+:root{--bg:#020805;--panel:#06120c;--line:#0f3a26;--g:#00ff9c;--g2:#00c97a;--r:#ff3860;--y:#ffd24a;--c:#37d7ff;--dim:#5f8f78;--t:#c9ffe6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--t);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);z-index:50}
+#app{max-width:780px;margin:0 auto;padding:14px 14px 40px}
+.hide{display:none!important}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0 14px;border-bottom:1px dashed var(--line);margin-bottom:16px}
+.logo{font-size:24px;font-weight:800;letter-spacing:3px;color:var(--g);text-shadow:0 0 12px #00ff9c88}
+.logo span{color:var(--c);text-shadow:0 0 12px #37d7ff88}
+.score{font-size:13px;color:var(--y)}
+h2{margin:0 0 4px;font-size:20px;color:var(--g)}
+.sub{color:var(--dim);font-size:13px;margin:0 0 14px}
+.cards{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;cursor:pointer;transition:.15s;position:relative;overflow:hidden}
+.card:hover,.card:focus{border-color:var(--g);box-shadow:0 0 18px #00ff9c33;outline:0;transform:translateY(-2px)}
+.card .ic{font-size:30px}
+.card h3{margin:6px 0 4px;color:var(--g);font-size:18px}
+.card p{margin:0;color:var(--dim);font-size:13px;line-height:1.5}
+.card .meta{margin-top:10px;font-size:12px;color:var(--y)}
+button{font:inherit;cursor:pointer;border:1px solid var(--g);background:transparent;color:var(--g);padding:9px 14px;border-radius:6px;font-weight:700}
+button:hover{background:#00ff9c18}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.solid{background:var(--g);color:#001a0d}
+button.danger{border-color:var(--r);color:var(--r)}
+button.sm{padding:5px 9px;font-size:12px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+input,select,textarea{font:inherit;background:#010a05;color:var(--t);border:1px solid var(--line);border-radius:6px;padding:9px 10px;outline:0;max-width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--g)}
+.dim{color:var(--dim)}
+.disc{margin-top:28px;padding-top:12px;border-top:1px dashed var(--line);font-size:11px;color:var(--dim);line-height:1.6;text-align:center}
+.tiny{font-size:11px}
+
+/* terminal */
+.term{background:#010a05;border:1px solid var(--line);border-radius:8px;height:58vh;min-height:340px;overflow-y:auto;padding:12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.term .l{display:block}
+.term .ok{color:var(--g)}.term .err{color:var(--r)}.term .dim{color:var(--dim)}.term .warn{color:var(--y)}.term .cy{color:var(--c)}
+.prompt{display:flex;gap:8px;align-items:center;margin-top:8px;background:#010a05;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.prompt b{color:var(--g);white-space:nowrap;font-size:13px}
+.prompt input{flex:1;border:0;background:transparent;padding:6px 0;min-width:0;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+/* ctf */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ch{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;cursor:pointer;position:relative}
+.ch:hover{border-color:var(--g)}
+.ch.done{border-color:var(--g2);background:#04210f}
+.ch .cat{font-size:11px;padding:2px 7px;border-radius:99px;border:1px solid;display:inline-block;margin-bottom:6px}
+.cat.crypto{color:var(--c)}.cat.web{color:var(--y)}.cat.forensics{color:#c58cff}.cat.recon{color:#ff8c5a}
+.ch h4{margin:2px 0 6px;font-size:15px;color:var(--t)}
+.ch .pts{color:var(--y);font-size:12px}
+.ch .tick{position:absolute;right:10px;top:8px;color:var(--g);font-size:18px}
+.modal{position:fixed;inset:0;background:#000c;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto}
+.mbox{background:var(--panel);border:1px solid var(--g);border-radius:10px;width:100%;max-width:640px;padding:16px;margin:auto;box-shadow:0 0 30px #00ff9c30}
+pre.code{background:#010a05;border:1px solid var(--line);border-radius:6px;padding:10px;overflow-x:auto;font-size:12px;line-height:1.5;color:var(--g);white-space:pre-wrap;word-break:break-all;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row input{flex:1;min-width:120px}
+.msg{min-height:20px;font-size:13px;margin-top:6px}
+.kit{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.kit textarea{width:100%;min-height:60px}
+
+/* typing */
+.passage{background:#010a05;border:1px solid var(--line);border-radius:8px;padding:16px;font-size:18px;line-height:1.7;word-break:break-all;min-height:70px;margin:10px 0}
+.passage span{color:#3e6554}
+.passage span.ok{color:var(--g)}
+.passage span.bad{color:#fff;background:var(--r)}
+.passage span.cur{border-bottom:2px solid var(--g);color:var(--t)}
+.track{margin:6px 0}
+.track .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+.track .b{height:12px;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:#010a05}
+.track .b i{display:block;height:100%;width:0;background:var(--g);transition:width .1s linear}
+.track.bot .b i{background:var(--r)}
+.stats{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--y);margin:10px 0}
+.big{font-size:44px;text-align:center;color:var(--g);text-shadow:0 0 18px #00ff9c88;min-height:56px}
+#tInput{width:100%;font-size:16px}
+.res{background:var(--panel);border:1px solid var(--g);border-radius:8px;padding:14px;margin-top:12px;text-align:center}
+.res h3{margin:0 0 8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="logo">HACK<span>ARENA</span></div>
+    <div id="totalScore" class="score"></div>
+  </header>
+
+  <!-- MENU -->
+  <section id="v-menu">
+    <h2>&gt; Mode chuno_</h2>
+    <p class="sub">Teen games, ek hi jagah. Sab browser mein chalta hai, sab kuch simulated aur safe hai.</p>
+    <div class="cards">
+      <div class="card" tabindex="0" data-go="term">
+        <div class="ic">💻</div><h3>Hack the Terminal</h3>
+        <p>Fake terminal mein 8 missions: Caesar, Base64, Hex, Binary, hash crack aur final boss. Tools khud terminal mein hain.</p>
+        <div class="meta" id="m-term"></div>
+      </div>
+      <div class="card" tabindex="0" data-go="ctf">
+        <div class="ic">🚩</div><h3>CTF Mini Arena</h3>
+        <p>10 chhote CTF challenges: crypto, simulated web, forensics aur recon. Flag dhundo, points kamao, CyberKit use karo.</p>
+        <div class="meta" id="m-ctf"></div>
+      </div>
+      <div class="card" tabindex="0" data-go="type">
+        <div class="ic">⌨️</div><h3>Hacker Typing Race</h3>
+        <p>Linux aur security commands type karo, bot se race lagao. 3 difficulty: Script Kiddie, Pentester, Elite.</p>
+        <div class="meta" id="m-type"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:18px"><button class="danger sm" id="resetAll">Progress reset</button></div>
+  </section>
+
+  <!-- TERMINAL -->
+  <section id="v-term" class="hide">
+    <div class="bar"><button class="sm" data-go="menu">← Menu</button><span id="termScore" class="score"></span></div>
+    <div id="termOut" class="term" aria-live="polite"></div>
+    <div class="prompt"><b>guest@arena:~$</b><input id="termIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="terminal input"></div>
+    <div class="chips" id="termChips"></div>
+  </section>
+
+  <!-- CTF -->
+  <section id="v-ctf" class="hide">
+    <div class="bar"><button class="sm" data-go="menu">← Menu</button><span id="ctfScore" class="score"></span></div>
+    <h2>&gt; CTF Mini Arena</h2>
+    <p class="sub">Flag format: <b>FLAG{...}</b>. Challenge kholo, flag dhundo, submit karo. Hint lene par 20% points kat te hain.</p>
+    <div id="ctfGrid" class="grid"></div>
+    <div class="kit">
+      <div class="bar" style="margin:0 0 8px"><b style="color:var(--c)">🧰 CyberKit</b><span class="dim tiny">encode / decode helper</span></div>
+      <textarea id="kitIn" placeholder="Yahan text paste karo..." spellcheck="false"></textarea>
+      <div class="row">
+        <select id="kitOp">
+          <option value="b64d">Base64 decode</option><option value="b64e">Base64 encode</option>
+          <option value="hexd">Hex decode</option><option value="hexe">Hex encode</option>
+          <option value="bind">Binary decode</option><option value="bine">Binary encode</option>
+          <option value="rot">Caesar / ROT shift</option><option value="xor">XOR (hex input, key number)</option>
+          <option value="urld">URL decode</option><option value="rev">Reverse</option><option value="sha">SHA-256</option>
+        </select>
+        <input id="kitKey" type="number" value="13" style="width:90px;flex:none" title="shift / key">
+        <button class="sm solid" id="kitRun">Run</button>
+      </div>
+      <pre class="code" id="kitOut">output yahan aayega</pre>
+    </div>
+  </section>
+
+  <!-- TYPING -->
+  <section id="v-type" class="hide">
+    <div class="bar"><button class="sm" data-go="menu">← Menu</button><span id="typeBest" class="score"></span></div>
+    <h2>&gt; Hacker Typing Race</h2>
+    <p class="sub">5 commands, jitni tez aur sahi type karoge utna accha. Bot se pehle khatam karo!</p>
+    <div class="row" id="diffRow"></div>
+    <div class="row"><button class="solid" id="raceStart">▶ Race Start</button></div>
+    <div class="big" id="countdown"></div>
+    <div id="raceBox" class="hide">
+      <div class="track"><div class="lbl"><span>YOU</span><span id="youPct">0%</span></div><div class="b"><i id="youBar"></i></div></div>
+      <div class="track bot"><div class="lbl"><span id="botName">BOT</span><span id="botPct">0%</span></div><div class="b"><i id="botBar"></i></div></div>
+      <div class="passage" id="passage"></div>
+      <input id="tInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Yahan type karo..." disabled>
+      <div class="stats"><span>⏱ <b id="sTime">0.0</b>s</span><span>⚡ <b id="sWpm">0</b> WPM</span><span>🎯 <b id="sAcc">100</b>%</span><span id="cmdNo"></span></div>
+    </div>
+    <div id="raceRes"></div>
+  </section>
+
+  <p class="disc">
+    ⚠️ Ethical disclaimer: ye sab sirf learning aur entertainment ke liye hai. Saare challenges aur "web" labs simulated hain, koi real system touch nahi hota.<br>
+    Real websites, networks ya devices par sirf apni ya likhit permission wali jagah par hi test karo. Bina permission hacking illegal hai.
+  </p>
+</div>
+
+<div id="modal" class="modal hide"><div class="mbox" id="mbox"></div></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+/* ---------- SHA-256 (sync, works on file:// too) ---------- */
+function sha256(s){
+  var b=new TextEncoder().encode(s),l=b.length,K=[],H=[],n=0,c,d,p;
+  for(c=2;n<64;c++){p=true;for(d=2;d*d<=c;d++){if(c%d===0){p=false;break;}}
+    if(p){if(n<8)H[n]=((Math.pow(c,.5)%1)*4294967296)|0;K[n++]=((Math.cbrt(c)%1)*4294967296)|0;}}
+  var nb=((l+8)>>6)+1,w=new Array(nb*16).fill(0),i,o;
+  for(i=0;i<l;i++)w[i>>2]|=b[i]<<(24-(i&3)*8);
+  w[l>>2]|=0x80<<(24-(l&3)*8);
+  w[nb*16-1]=l*8;
+  for(o=0;o<nb*16;o+=16){
+    var x=w.slice(o,o+16);
+    for(i=16;i<64;i++){
+      var a1=x[i-15],c1=x[i-2];
+      var s0=((a1>>>7)|(a1<<25))^((a1>>>18)|(a1<<14))^(a1>>>3);
+      var s1=((c1>>>17)|(c1<<15))^((c1>>>19)|(c1<<13))^(c1>>>10);
+      x[i]=(x[i-16]+s0+x[i-7]+s1)|0;
+    }
+    var a=H[0],bb=H[1],cc=H[2],dd=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(i=0;i<64;i++){
+      var S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));
+      var ch=(e&f)^(~e&g);
+      var t1=(h+S1+ch+K[i]+x[i])|0;
+      var S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));
+      var mj=(a&bb)^(a&cc)^(bb&cc);
+      var t2=(S0+mj)|0;
+      h=g;g=f;f=e;e=(dd+t1)|0;dd=cc;cc=bb;bb=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+cc)|0;H[3]=(H[3]+dd)|0;
+    H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  return H.map(function(v){return (v>>>0).toString(16).padStart(8,'0');}).join('');
+}
+function jt(s){return sha256('jt:'+s);}
+
+/* ---------- encoders ---------- */
+function rot(t,n){n=((n%26)+26)%26;return t.replace(/[a-z]/gi,function(ch){var base=ch<='Z'?65:97;return String.fromCharCode((ch.charCodeAt(0)-base+n)%26+base);});}
+function b64e(t){return btoa(unescape(encodeURIComponent(t)));}
+function b64d(t){var r=atob(t.replace(/\s+/g,''));try{return decodeURIComponent(escape(r));}catch(e){return r;}}
+function hexd(t){t=t.replace(/\s+/g,'').replace(/^0x/i,'');if(!/^([0-9a-f]{2})+$/i.test(t))throw new Error('invalid hex');var o='';for(var i=0;i<t.length;i+=2)o+=String.fromCharCode(parseInt(t.substr(i,2),16));return o;}
+function hexe(t){return Array.prototype.map.call(t,function(c){return c.charCodeAt(0).toString(16).padStart(2,'0');}).join('');}
+function bind(t){var p=t.trim().split(/\s+/);return p.map(function(x){if(!/^[01]{1,8}$/.test(x))throw new Error('invalid binary');return String.fromCharCode(parseInt(x,2));}).join('');}
+function bine(t){return Array.prototype.map.call(t,function(c){return c.charCodeAt(0).toString(2).padStart(8,'0');}).join(' ');}
+function xorHex(t,k){var s=hexd(t),o='';for(var i=0;i<s.length;i++)o+=String.fromCharCode(s.charCodeAt(i)^(k&255));return o;}
+function rev(t){return Array.prototype.slice.call(t).reverse().join('');}
+
+/* ---------- storage ---------- */
+var KEY='hackarena_v1';
+var db={term:{solved:[],hints:[]},ctf:{solved:{},hints:{}},best:0};
+try{var raw=localStorage.getItem(KEY);if(raw){var j=JSON.parse(raw);if(j&&j.term&&j.ctf){db=j;}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
+
+/* ---------- navigation ---------- */
+var views=['menu','term','ctf','type'];
+function go(v){
+  views.forEach(function(x){$('v-'+x).classList.toggle('hide',x!==v);});
+  closeModal();
+  if(v!=='type')stopRace();
+  if(v==='menu')refreshMenu();
+  if(v==='term'){termBoot();setTimeout(function(){$('termIn').focus();},50);}
+  if(v==='ctf')renderCtf();
+  if(v==='type')typeInit();
+  window.scrollTo(0,0);
+}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-go]');if(t)go(t.getAttribute('data-go'));});
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('card')){e.preventDefault();go(e.target.getAttribute('data-go'));}});
+
+/* ---------- scoring ---------- */
+var TM=[];   // terminal missions (defined below)
+var CH=[];   // ctf challenges
+function termScore(){var s=0;TM.forEach(function(m,i){if(db.term.solved.indexOf(m.id)>=0){s+=m.pts-(db.term.hints.indexOf(m.id)>=0?Math.round(m.pts*0.2):0);}});return s;}
+function ctfScore(){var s=0;CH.forEach(function(c){if(db.ctf.solved[c.id]){s+=c.pts-(db.ctf.hints[c.id]?Math.round(c.pts*0.2):0);}});return s;}
+function refreshMenu(){
+  $('totalScore').textContent='★ '+(termScore()+ctfScore())+' pts';
+  $('m-term').textContent='Solved '+db.term.solved.length+'/'+TM.length+' · '+termScore()+' pts';
+  $('m-ctf').textContent='Solved '+Object.keys(db.ctf.solved).length+'/'+CH.length+' · '+ctfScore()+' pts';
+  $('m-type').textContent=db.best?('Best: '+db.best+' WPM'):'Abhi tak race nahi ki';
+}
+$('resetAll').onclick=function(){if(confirm('Saara progress delete karna hai?')){db={term:{solved:[],hints:[]},ctf:{solved:{},hints:{}},best:0};save();refreshMenu();}};
+
+/* =====================================================
+   MODE 1 : HACK THE TERMINAL
+   ===================================================== */
+TM=[
+ {id:'m1',pts:100,title:'Same Day Cipher',h:jt('computer'),
+  brief:['Ek intercepted message mila hai: FRPSXWHU','Ye Caesar cipher hai, 3 letters aage shift kiya gaya.','Wapas 3 peeche shift karke original word nikalo.'],
+  hint:'rot -3 FRPSXWHU'},
+ {id:'m2',pts:100,title:'Base Camp',h:jt('kali'),
+  brief:['Message: a2FsaQ==','Ye Base64 mein encode hai. Decode karke OS ka naam batao.'],
+  hint:'b64 -d a2FsaQ=='},
+ {id:'m3',pts:100,title:'Hex Dump',h:jt('nmap'),
+  brief:['Dump: 6e6d6170','Hex bytes ko text mein badlo. Famous scanner ka naam hai.'],
+  hint:'hex -d 6e6d6170'},
+ {id:'m4',pts:100,title:'Binary Beacon',h:jt('sql'),
+  brief:['Signal: 01110011 01110001 01101100','Binary ko text mein decode karo. Database language ka naam hai.'],
+  hint:'bin -d 01110011 01110001 01101100'},
+ {id:'m5',pts:100,title:'ROT13 Radio',h:jt('bash'),
+  brief:['Transmission: ONFU','ROT13 laga hua hai. Common Linux shell ka naam hai.'],
+  hint:'rot 13 ONFU'},
+ {id:'m6',pts:100,title:'Mirror Mirror',h:jt('pentesting'),
+  brief:['Ulta likha word: gnitsetnep','Seedha karke batao. (Tumhara career goal bhi yahi hai 😉)'],
+  hint:'rev gnitsetnep'},
+ {id:'m7',pts:150,title:'Crack the Hash',h:jt('dragon'),
+  brief:['Target SHA-256 hash:','a9c43be948c5cabd56ef2bacffb77cdaa5eec49dd5eb0cc4129cf3eda5f0e74c','Wordlist: admin, letmein, dragon, qwerty, hunter2, shadow','Har word ka hash nikalo (hash <word>) aur target se match karo. Match wala password submit karo.'],
+  hint:'hash dragon  (dekho output target se milta hai ya nahi)'},
+ {id:'m8',pts:200,title:'Final Boss',h:jt('redteam'),
+  brief:['Do layers hain: ZXJxZ3Jueg==','Pehle ek encoding hatao, phir doosri. Order sochna padega!','Tip: "==" par khatam hone wali string aksar Base64 hoti hai.'],
+  hint:'Pehle b64 -d, phir jo mile uspar rot 13'}
+];
+var tCur=null,tHist=[],tHi=0,tBooted=false;
+var out=$('termOut'),tin=$('termIn');
+function tp(txt,cls){var l=el('span','l'+(cls?' '+cls:''),txt);out.appendChild(l);out.scrollTop=out.scrollHeight;}
+function tBlank(){tp('');}
+function termBoot(){
+  $('termScore').textContent='★ '+termScore()+' pts';
+  if(tBooted)return;tBooted=true;
+  tp('╔══════════════════════════════════════╗','ok');
+  tp('║   HACK ARENA · terminal simulator   ║','ok');
+  tp('╚══════════════════════════════════════╝','ok');
+  tp('Sab kuch safe aur simulated hai. Koi real scan/attack nahi hota.','dim');
+  tBlank();
+  tp("'missions' likho missions dekhne ke liye, 'help' likho commands ke liye.",'cy');
+  tBlank();
+  var ch=$('termChips');clear(ch);
+  ['help','missions','start 1','hint','score'].forEach(function(c){var b=el('button','sm',c);b.onclick=function(){tin.value=c;runLine();tin.focus();};ch.appendChild(b);});
+}
+function mById(n){return TM[n-1];}
+function showMission(m){
+  var n=TM.indexOf(m)+1;
+  tBlank();tp('── Mission '+n+': '+m.title+' ('+m.pts+' pts) ──','warn');
+  m.brief.forEach(function(x){tp(x);});
+  tp('Jawab: submit <answer>   |   Help: hint (−20% points)','dim');tBlank();
+}
+function needArgs(a,n,usage){if(a.length<n){tp('Usage: '+usage,'err');return true;}return false;}
+function runTool(cmd,a){
+  try{
+    var t;
+    if(cmd==='rot'){if(needArgs(a,2,'rot <n> <text>   (n negative bhi ho sakta hai)'))return;var n=parseInt(a[0],10);if(isNaN(n)){tp('n number hona chahiye','err');return;}tp(rot(a.slice(1).join(' '),n),'ok');}
+    else if(cmd==='b64'){if(needArgs(a,2,'b64 -d|-e <text>'))return;t=a.slice(1).join(' ');if(a[0]==='-d')tp(b64d(t),'ok');else if(a[0]==='-e')tp(b64e(t),'ok');else tp('Use -d ya -e','err');}
+    else if(cmd==='hex'){if(needArgs(a,2,'hex -d|-e <text>'))return;t=a.slice(1).join(' ');if(a[0]==='-d')tp(hexd(t),'ok');else if(a[0]==='-e')tp(hexe(t),'ok');else tp('Use -d ya -e','err');}
+    else if(cmd==='bin'){if(needArgs(a,2,'bin -d|-e <text>'))return;t=a.slice(1).join(' ');if(a[0]==='-d')tp(bind(t),'ok');else if(a[0]==='-e')tp(bine(t),'ok');else tp('Use -d ya -e','err');}
+    else if(cmd==='rev'){if(needArgs(a,1,'rev <text>'))return;tp(rev(a.join(' ')),'ok');}
+    else if(cmd==='hash'){if(needArgs(a,1,'hash <text>'))return;tp(sha256(a.join(' ')),'ok');}
+  }catch(e){tp('Error: input valid nahi hai ('+e.message+')','err');}
+}
+function submitAns(a){
+  if(!tCur){tp("Pehle koi mission start karo: 'start 1'",'err');return;}
+  if(!a.length){tp('Usage: submit <answer>','err');return;}
+  var ans=a.join(' ').trim().toLowerCase();
+  if(jt(ans)===tCur.h){
+    if(db.term.solved.indexOf(tCur.id)>=0){tp('Ye mission pehle hi solve ho chuka hai ✔','warn');return;}
+    db.term.solved.push(tCur.id);save();
+    tp('✔ ACCESS GRANTED! Mission solve ho gaya.','ok');
+    $('termScore').textContent='★ '+termScore()+' pts';
+    var left=TM.filter(function(m){return db.term.solved.indexOf(m.id)<0;});
+    if(!left.length){tBlank();tp('★★★ SAARE MISSIONS COMPLETE! Tum ek proper hacker ho 😎 ★★★','warn');tp("Ab CTF Arena try karo ('exit' likho).",'dim');}
+    else{tp("Agla: 'start "+(TM.indexOf(left[0])+1)+"'",'cy');}
+    tCur=null;
+  }else tp('✘ ACCESS DENIED. Galat jawab, dobara try karo.','err');
+}
+function runLine(){
+  var line=tin.value.trim();tin.value='';
+  if(!line)return;
+  tHist.push(line);tHi=tHist.length;
+  var p=el('span','l');p.appendChild(el('span','ok','guest@arena:~$ '));p.appendChild(document.createTextNode(line));out.appendChild(p);
+  var parts=line.split(/\s+/),cmd=parts[0].toLowerCase(),a=parts.slice(1);
+  switch(cmd){
+    case 'help':
+      tp('Commands:','warn');
+      ['missions            - saare missions','start <n>           - mission shuru karo','brief               - current mission dubara dikhao','submit <answer>     - jawab bhejo','hint                - hint lo (−20% points)','score               - points dekho','clear               - screen saaf','exit                - menu par wapas'].forEach(function(x){tp('  '+x);});
+      tp('Tools:','warn');
+      ['rot <n> <text>     - caesar shift (n negative bhi chalega)','b64 -d|-e <text>   - base64 decode/encode','hex -d|-e <text>   - hex decode/encode','bin -d|-e <text>   - binary decode/encode','rev <text>          - text ulta karo','hash <text>         - SHA-256 hash'].forEach(function(x){tp('  '+x);});
+      break;
+    case 'missions':
+      TM.forEach(function(m,i){var s=db.term.solved.indexOf(m.id)>=0;tp('  '+(i+1)+'. '+(s?'[✔] ':'[ ] ')+m.title+'  ('+m.pts+' pts)',s?'ok':'');});
+      break;
+    case 'start':{
+      var n=parseInt(a[0],10),m=mById(n);
+      if(!m){tp('Usage: start <1-'+TM.length+'>','err');break;}
+      tCur=m;showMission(m);break;}
+    case 'brief':
+      if(!tCur)tp("Koi active mission nahi. 'start 1'",'err');else showMission(tCur);break;
+    case 'submit':submitAns(a);break;
+    case 'hint':
+      if(!tCur){tp("Pehle mission start karo.",'err');break;}
+      if(db.term.hints.indexOf(tCur.id)<0&&db.term.solved.indexOf(tCur.id)<0){db.term.hints.push(tCur.id);save();}
+      tp('💡 Hint: '+tCur.hint,'warn');break;
+    case 'score':tp('Score: '+termScore()+' pts · Solved '+db.term.solved.length+'/'+TM.length,'warn');break;
+    case 'clear':clear(out);break;
+    case 'exit':case 'quit':go('menu');break;
+    case 'rot':case 'b64':case 'hex':case 'bin':case 'rev':case 'hash':runTool(cmd,a);break;
+    case 'whoami':tp('guest');break;
+    case 'ls':tp('missions.txt  tools.txt  README.md');break;
+    case 'cat':tp(a[0]==='tools.txt'?"rot b64 hex bin rev hash  ('help' mein details)":(a[0]==='missions.txt'?"'missions' command use karo":'cat: file nahi mili'),a[0]?'':'err');break;
+    case 'pwd':tp('/home/guest');break;
+    case 'sudo':tp('Nice try 😄 Ye sandbox hai, yahan root nahi milta.','warn');break;
+    case 'nmap':case 'hydra':case 'sqlmap':case 'msfconsole':tp('Real tools yahan nahi chalte, ye simulator hai. Real practice ke liye apna lab (Kali VM + HackTheBox/TryHackMe) use karo.','warn');break;
+    default:tp(cmd+": command nahi mila. 'help' likho.",'err');
+  }
+  $('termScore').textContent='★ '+termScore()+' pts';
+}
+tin.addEventListener('keydown',function(e){
+  if(e.key==='Enter'){runLine();}
+  else if(e.key==='ArrowUp'){if(tHist.length){tHi=Math.max(0,tHi-1);tin.value=tHist[tHi]||'';e.preventDefault();}}
+  else if(e.key==='ArrowDown'){if(tHist.length){tHi=Math.min(tHist.length,tHi+1);tin.value=tHist[tHi]||'';e.preventDefault();}}
+});
+out.addEventListener('click',function(){tin.focus();});
+
+/* =====================================================
+   MODE 2 : CTF MINI ARENA
+   ===================================================== */
+function mkDump(){
+  var flag='FLAG{strings_reveal_secrets}',bytes=[],i;
+  for(i=0;i<43;i++)bytes.push((i*53)%32);
+  for(i=0;i<flag.length;i++)bytes.push(flag.charCodeAt(i));
+  for(i=0;i<37;i++)bytes.push(128+((i*29)%100));
+  var lines=[];
+  for(i=0;i<bytes.length;i+=16){
+    var ch=bytes.slice(i,i+16),hx=[],as='';
+    ch.forEach(function(v){hx.push(v.toString(16).padStart(2,'0'));as+=(v>=32&&v<127)?String.fromCharCode(v):'.';});
+    var hexs=hx.slice(0,8).join(' ')+'  '+hx.slice(8).join(' ');
+    lines.push(i.toString(16).padStart(8,'0')+'  '+hexs.padEnd(49,' ')+' |'+as+'|');
+  }
+  return lines.join('\n');
+}
+CH=[
+ {id:'caesar',cat:'crypto',title:'Caesar Salad',pts:100,h:'9afe525b18c766965084b22103bd98359c69df1e0fb4fe58510a4a516703027c',
+  desc:'Ek purana trick: har letter 13 jagah shift hua hai. Flag wapas nikalo.',hint:'ROT13 khud ka inverse hota hai. CyberKit mein ROT/Caesar use karo, key 13.',
+  body:function(b){b.appendChild(el('pre','code','SYNT{pnrfne_vf_rnfl}'));}},
+ {id:'base',cat:'crypto',title:'Base Camp',pts:100,h:'f51a2aa400b0499fa29f3cb9e468b65d28562e3e639d9f2fde7e9cb7f0c9624e',
+  desc:'Ye encryption nahi, sirf encoding hai. Decode karo.',hint:'Ye "=" ya A-Z a-z 0-9 wala encoding Base64 hai.',
+  body:function(b){b.appendChild(el('pre','code','RkxBR3tiYXNlNjRfaXNfbm90X2VuY3J5cHRpb259'));}},
+ {id:'bin',cat:'crypto',title:'Binary Bits',pts:150,h:'6f8515bb15cda6f95fa488f5143c38c6ce8d8c70845a1068a672f86d901a8c53',
+  desc:'Computer ki bhasha: 0 aur 1. Isko text banao.',hint:'8 bits = 1 character. CyberKit mein Binary decode.',
+  body:function(b){b.appendChild(el('pre','code','01000110 01001100 01000001 01000111 01111011 01100010 01101001 01110100 01110011 01011111 01100001 01101110 01100100 01011111 01100010 01111001 01110100 01100101 01110011 01111101'));}},
+ {id:'xor',cat:'crypto',title:'Single-Byte XOR',pts:250,h:'893a5c655bf14ce9d0f1af0846387f8592efbd47bf0ae3d198cc389cf69adc83',
+  desc:'Ciphertext (hex) ko ek hi byte se XOR kiya gaya hai. Key = 42 (decimal).',hint:'CyberKit mein "XOR" chuno, input hex paste karo, key 42 rakho.',
+  body:function(b){b.appendChild(el('pre','code','6c666b6d5152455875435975584f5c4f58594348464f57'));}},
+ {id:'sqli',cat:'web',title:'Login Bypass (Lab)',pts:200,h:'8e523753102abc92ce23ecf14223006203ee8ac8e78a85631f600f656b32f9d6',
+  desc:'Ye simulated login form hai. Backend query seedhi string jodti hai, koi sanitization nahi. Admin banke login karo. (Sirf is fake lab mein, real sites par kabhi nahi.)',
+  hint:'Username mein quote (\') aur comment (--) ke baare mein socho: admin\' --',
+  body:function(b,done){
+    var r=el('div','row');var u=el('input');u.placeholder='username';u.autocomplete='off';var p=el('input');p.placeholder='password';p.type='text';p.autocomplete='off';
+    var go=el('button','sm solid','Login');r.appendChild(u);r.appendChild(p);r.appendChild(go);b.appendChild(r);
+    var q=el('pre','code','query: (login karke dekho)');var res=el('div','msg');b.appendChild(q);b.appendChild(res);
+    go.onclick=function(){
+      var uu=u.value,pp=p.value;
+      q.textContent="SELECT * FROM users WHERE username='"+uu+"' AND password='"+pp+"';";
+      var bypass=/^\s*admin\s*'\s*(--|#|\/\*)/i.test(uu)||/'\s*or\s*'?\s*1\s*'?\s*=\s*'?\s*1/i.test(uu+' '+pp)||/'\s*or\s+1\s*=\s*1/i.test(uu+' '+pp);
+      if(bypass){res.style.color='var(--g)';res.textContent='Welcome, admin!  '+atob('RkxBR3tzcWxpX2lzX2p1c3Rfc3RyaW5nX2NvbmNhdH0=');}
+      else{res.style.color='var(--r)';res.textContent='Invalid credentials.';}
+    };
+  }},
+ {id:'cookie',cat:'web',title:'Cookie Monster (Lab)',pts:200,h:'b0cbc415a9d82f081d43c2a61f32cd8aa36d75d40fe32f3f90352c31d861b059',
+  desc:'Server tumhare cookie ki "role" value par bharosa karta hai. Cookie base64 mein hai. Admin ban jao.',hint:'"admin" ko base64 mein encode karo (CyberKit) aur role mein daalo.',
+  body:function(b){
+    b.appendChild(el('pre','code','GET /admin HTTP/1.1\nHost: lab.local\nCookie: session=guest42; role=dXNlcg=='));
+    var r=el('div','row');b.appendChild(r);
+    r.appendChild(el('span','dim','role='));var i=el('input');i.value='dXNlcg==';i.autocomplete='off';r.appendChild(i);
+    var go=el('button','sm solid','Send request');r.appendChild(go);var res=el('div','msg');b.appendChild(res);
+    go.onclick=function(){
+      var v=i.value.trim(),dec='';try{dec=atob(v);}catch(e){dec='(invalid base64)';}
+      if(v==='YWRtaW4='){res.style.color='var(--g)';res.textContent='200 OK · role=admin · '+atob('RkxBR3tuZXZlcl90cnVzdF90aGVfY2xpZW50fQ==');}
+      else{res.style.color='var(--r)';res.textContent='403 Forbidden · role="'+dec+'" ko admin access nahi.';}
+    };
+  }},
+ {id:'src',cat:'web',title:'View Source',pts:100,h:'13cb4f1a169adb2299df3d9c31aa900100c2ceb0d86484eb88617965055f06b6',
+  desc:'Developers kabhi kabhi page mein comments chhod dete hain. Is challenge ke page ko inspect karo (Right-click → Inspect / F12).',hint:'Elements tab mein is box ke andar HTML comment dhundo.',
+  body:function(b){
+    b.appendChild(el('pre','code','Kuch dikh nahi raha? Dhyan se dekho... 👀'));
+    b.appendChild(document.createComment(' dev note: remove before production -> FLAG{devtools_are_your_friend} '));
+    var s=el('span','',''); s.style.display='none'; b.appendChild(s);
+  }},
+ {id:'exif',cat:'forensics',title:'EXIF Detective',pts:150,h:'cfc87bf5b1cbed31ac332941f8c33e94b4882c0b14de30fa90ed0fb839a6e027',
+  desc:'Ek photo ka metadata mila. Kuch chhupa hua hai.',hint:'Comment field ajeeb lag raha hai. Wo Base64 hai.',
+  body:function(b){b.appendChild(el('pre','code','File Name     : holiday.jpg\nFile Size     : 2.4 MB\nCamera Model  : Pixel 7\nDate/Time     : 2026:11:03 14:22:10\nGPS Position  : (removed)\nSoftware      : PhotoEdit 4.1\nComment       : RkxBR3ttZXRhZGF0YV9uZXZlcl9saWVzfQ=='));}},
+ {id:'hexd',cat:'forensics',title:'Hexdump Strings',pts:200,h:'30c58a5231ff08b9381d0261043b7f929dfcd0c3077e8b7309e22494e7af1b66',
+  desc:'Ek binary file ka hexdump hai. Right side ka ASCII column dhyan se padho.',hint:'Dump ke beech mein readable letters ka ek patch hai.',
+  body:function(b){b.appendChild(el('pre','code',mkDump()));}},
+ {id:'port',cat:'recon',title:'Port Hunter',pts:250,h:'24b20462ff7c432d5884635cc03469c24b5d06784bb6ccece5b56440bbf8ff01',
+  desc:'Ye ek SIMULATED scan output hai. Ajeeb port par ek ajeeb banner hai. Decode karo.',hint:'Unusual port 31337 ka banner Base64 hai.',
+  body:function(b){b.appendChild(el('pre','code','Starting Nmap 7.94 (SIMULATED LAB OUTPUT)\nNmap scan report for lab-target.local (10.10.10.7)\n\nPORT       STATE SERVICE VERSION\n22/tcp     open  ssh     OpenSSH 8.9\n80/tcp     open  http    nginx 1.24\n443/tcp    open  https   nginx 1.24\n31337/tcp  open  elite   custom-daemon 1.0\n|_banner: RkxBR3twb3J0XzMxMzM3X2VsaXRlfQ=='));}}
+];
+var curCh=null;
+function renderCtf(){
+  $('ctfScore').textContent='★ '+ctfScore()+' pts · '+Object.keys(db.ctf.solved).length+'/'+CH.length+' solved';
+  var g=$('ctfGrid');clear(g);
+  CH.forEach(function(c){
+    var d=el('div','ch'+(db.ctf.solved[c.id]?' done':''));d.tabIndex=0;
+    d.appendChild(el('span','cat '+c.cat,c.cat));d.appendChild(el('h4','',c.title));d.appendChild(el('div','pts',c.pts+' pts'));
+    if(db.ctf.solved[c.id])d.appendChild(el('span','tick','✔'));
+    d.onclick=function(){openCh(c);};d.onkeydown=function(e){if(e.key==='Enter')openCh(c);};
+    g.appendChild(d);
+  });
+}
+function openCh(c){
+  curCh=c;var box=$('mbox');clear(box);
+  var top=el('div','bar');top.appendChild(el('span','cat '+c.cat,c.cat+' · '+c.pts+' pts'));
+  var x=el('button','sm','✕ Close');x.onclick=closeModal;top.appendChild(x);box.appendChild(top);
+  box.appendChild(el('h2','',c.title));box.appendChild(el('p','sub',c.desc));
+  var body=el('div');box.appendChild(body);c.body(body);
+  var row=el('div','row');var inp=el('input');inp.placeholder='FLAG{...}';inp.autocomplete='off';inp.autocapitalize='off';inp.spellcheck=false;
+  var sub=el('button','sm solid','Submit Flag');var hb=el('button','sm','💡 Hint');
+  row.appendChild(inp);row.appendChild(sub);row.appendChild(hb);box.appendChild(row);
+  var msg=el('div','msg');box.appendChild(msg);
+  if(db.ctf.solved[c.id]){msg.style.color='var(--g)';msg.textContent='✔ Already solved!';}
+  if(db.ctf.hints[c.id]){msg.style.color='var(--y)';msg.textContent='💡 '+c.hint;}
+  hb.onclick=function(){if(!db.ctf.hints[c.id]&&!db.ctf.solved[c.id]){db.ctf.hints[c.id]=true;save();}msg.style.color='var(--y)';msg.textContent='💡 '+c.hint;};
+  function trySubmit(){
+    var v=inp.value.trim();if(!v)return;
+    if(jt(v)===c.h){
+      if(!db.ctf.solved[c.id]){db.ctf.solved[c.id]=true;save();}
+      msg.style.color='var(--g)';msg.textContent='🎉 Correct! Flag accept ho gaya.';renderCtf();
+    }else{msg.style.color='var(--r)';msg.textContent='✘ Galat flag. Dobara try karo.';}
+  }
+  sub.onclick=trySubmit;inp.onkeydown=function(e){if(e.key==='Enter')trySubmit();};
+  $('modal').classList.remove('hide');
+}
+function closeModal(){$('modal').classList.add('hide');}
+$('modal').addEventListener('click',function(e){if(e.target===$('modal'))closeModal();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
+$('kitRun').onclick=function(){
+  var t=$('kitIn').value,op=$('kitOp').value,k=parseInt($('kitKey').value,10)||0,o;
+  try{
+    switch(op){
+      case 'b64d':o=b64d(t);break;case 'b64e':o=b64e(t);break;
+      case 'hexd':o=hexd(t);break;case 'hexe':o=hexe(t);break;
+      case 'bind':o=bind(t);break;case 'bine':o=bine(t);break;
+      case 'rot':o=rot(t,k);break;case 'xor':o=xorHex(t,k);break;
+      case 'urld':o=decodeURIComponent(t);break;case 'rev':o=rev(t);break;case 'sha':o=sha256(t);break;
+    }
+  }catch(e){o='Error: input valid nahi hai ('+e.message+')';}
+  $('kitOut').textContent=o;
+};
+
+/* =====================================================
+   MODE 3 : HACKER TYPING RACE
+   ===================================================== */
+var POOL=['nmap -sV -p- 192.168.1.10','sudo apt update && sudo apt upgrade -y','ls -la /var/log','whoami && id','ping -c 4 8.8.8.8','tcpdump -i eth0 port 80','chmod 600 ~/.ssh/id_rsa','ssh-keygen -t ed25519 -C "lab-key"','netstat -tulpn','ip addr show eth0','curl -I https://example.com','tar -czvf backup.tar.gz ./project','git clone https://github.com/user/repo.git','gobuster dir -u http://lab.local -w common.txt','john --wordlist=rockyou.txt hashes.txt','sha256sum kali-linux.iso','python3 -m http.server 8000','find / -perm -4000 -type f 2>/dev/null','systemctl status ssh','journalctl -u ssh --since today','ufw allow 22/tcp','iptables -L -n -v','dig example.com ANY +short','whois example.com','cat /etc/passwd | cut -d: -f1','history | tail -n 20','ps aux | grep sshd','df -h && free -m','export PATH=$PATH:/opt/tools','echo "hello" | sha256sum','traceroute google.com','openssl rand -hex 16','nikto -h http://lab.local','chown -R kali:kali ~/tools','grep -rn "TODO" ./src','docker run --rm -it kalilinux/kali-rolling','wireshark -k -i eth0','exiftool photo.jpg','strings -n 8 binary.bin','xxd dump.bin | head'];
+var DIFF=[{n:'Script Kiddie',w:25},{n:'Pentester',w:45},{n:'Elite Hacker',w:80}];
+var dSel=1,race=null,timer=null,cdTimer=null;
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function typeInit(){
+  $('typeBest').textContent=db.best?('Best: '+db.best+' WPM'):'';
+  var r=$('diffRow');clear(r);
+  DIFF.forEach(function(d,i){var b=el('button','sm'+(i===dSel?' solid':''),d.n+' · ~'+d.w+' WPM');b.onclick=function(){if(race&&race.running)return;dSel=i;typeInit();};r.appendChild(b);});
+}
+function stopRace(){if(timer){clearInterval(timer);timer=null;}if(cdTimer){clearTimeout(cdTimer);cdTimer=null;}if(race)race.running=false;}
+function renderPassage(){
+  var tgt=race.cmds[race.idx],v=$('tInput').value,p=$('passage');clear(p);
+  for(var i=0;i<tgt.length;i++){
+    var s=el('span','',tgt[i]);
+    if(i<v.length)s.className=(v[i]===tgt[i])?'ok':'bad';else if(i===v.length)s.className='cur';
+    p.appendChild(s);
+  }
+  $('cmdNo').textContent='Command '+(race.idx+1)+'/'+race.cmds.length;
+}
+function correctPrefix(){var tgt=race.cmds[race.idx],v=$('tInput').value,n=0;while(n<v.length&&v[n]===tgt[n])n++;return n;}
+function progress(){return Math.min(1,(race.done+correctPrefix())/race.total);}
+$('raceStart').onclick=function(){
+  stopRace();$('raceRes').textContent='';
+  var cmds=shuffle(POOL).slice(0,5),total=0;cmds.forEach(function(c){total+=c.length;});
+  var d=DIFF[dSel];
+  race={cmds:cmds,idx:0,done:0,total:total,keys:0,errors:0,prev:0,running:false,cps:d.w*5/60*(0.92+Math.random()*0.16),botDone:false,botName:d.n};
+  $('raceBox').classList.remove('hide');$('botName').textContent='BOT · '+d.n;
+  $('tInput').value='';$('tInput').disabled=true;$('youBar').style.width='0%';$('botBar').style.width='0%';
+  $('youPct').textContent='0%';$('botPct').textContent='0%';$('sTime').textContent='0.0';$('sWpm').textContent='0';$('sAcc').textContent='100';
+  renderPassage();
+  var n=3;$('raceStart').disabled=true;
+  (function tick(){
+    if(n>0){$('countdown').textContent=n;n--;cdTimer=setTimeout(tick,800);}
+    else{
+      $('countdown').textContent='GO!';setTimeout(function(){if($('countdown').textContent==='GO!')$('countdown').textContent='';},500);
+      race.running=true;race.t0=performance.now();$('tInput').disabled=false;$('tInput').focus();
+      timer=setInterval(update,100);
+    }
+  })();
+};
+function elapsed(){return (performance.now()-race.t0)/1000;}
+function update(){
+  if(!race||!race.running)return;
+  var t=elapsed(),me=progress(),bot=Math.min(1,t*race.cps/race.total);
+  $('sTime').textContent=t.toFixed(1);
+  var wpm=t>0.5?Math.round(((race.done+correctPrefix())/5)/(t/60)):0;$('sWpm').textContent=wpm;
+  $('sAcc').textContent=race.keys?Math.max(0,Math.round((1-race.errors/race.keys)*100)):100;
+  $('youBar').style.width=(me*100)+'%';$('youPct').textContent=Math.round(me*100)+'%';
+  $('botBar').style.width=(bot*100)+'%';$('botPct').textContent=Math.round(bot*100)+'%';
+  if(bot>=1&&!race.botDone){race.botDone=true;race.botT=t;}
+}
+$('tInput').addEventListener('input',function(){
+  if(!race||!race.running)return;
+  var inp=$('tInput'),v=inp.value,tgt=race.cmds[race.idx];
+  if(v.length>race.prev){race.keys+=v.length-race.prev;if(!tgt.startsWith(v))race.errors++;}
+  race.prev=v.length;
+  if(v===tgt){
+    race.done+=tgt.length;race.idx++;inp.value='';race.prev=0;
+    if(race.idx>=race.cmds.length){finishRace();return;}
+  }
+  renderPassage();update();
+});
+$('tInput').addEventListener('paste',function(e){e.preventDefault();});
+function finishRace(){
+  var t=elapsed();race.running=false;stopRace();
+  $('tInput').disabled=true;$('raceStart').disabled=false;
+  $('youBar').style.width='100%';$('youPct').textContent='100%';
+  var wpm=Math.round((race.total/5)/(t/60)),acc=race.keys?Math.max(0,Math.round((1-race.errors/race.keys)*100)):100;
+  var won=!race.botDone||t<race.botT;
+  $('sTime').textContent=t.toFixed(1);$('sWpm').textContent=wpm;$('sAcc').textContent=acc;
+  var newBest=false;if(wpm>db.best){db.best=wpm;save();newBest=true;}
+  var box=$('raceRes');clear(box);var r=el('div','res');
+  r.appendChild(el('h3','',won?'🏆 Tum jeet gaye!':'🤖 '+race.botName+' jeet gaya'));
+  r.appendChild(el('div','',wpm+' WPM · '+acc+'% accuracy · '+t.toFixed(1)+' sec'));
+  if(newBest)r.appendChild(el('div','',"🔥 Naya personal best!"));
+  var again=el('button','solid','Phir se race');again.style.marginTop='10px';again.onclick=function(){$('raceStart').click();};r.appendChild(again);
+  box.appendChild(r);$('typeBest').textContent='Best: '+db.best+' WPM';
+}
+
+/* ---------- boot ---------- */
+refreshMenu();
+})();
+</script>
+</body>
+</html>
